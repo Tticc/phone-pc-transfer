@@ -11,4 +11,6 @@
 .file-button{cursor:pointer;position:relative;overflow:hidden;margin:0}
 .sender-inbox{margin:24px 0 20px;min-height:unset}
 .compact-empty{padding:28px 15px;text-align:center;font-size:12px;color:var(--muted)}
+.pair-ip-row{display:flex;align-items:center;justify-content:space-between;margin-top:7px;padding:2px 0}
+.compact-btn{padding:2px 6px;font-size:11px}
 

@@ -94,6 +94,15 @@
     if (url.protocol !== 'http:') throw new Error('服务返回了无效配对链接。');
     pairUrl = url.href; $('pair-link').value = pairUrl; show($('qr-failure'), false); show($('qr-image'), true);
     $('qr-image').src = `/api/qr?url=${encodeURIComponent(pairUrl)}`; show($('pair-panel'), true); show($('paired-panel'), false);
+    if ($('current-ip-label')) $('current-ip-label').textContent = url.origin;
+  }
+  function resolvePublicUrl() {
+    const host = location.hostname.toLowerCase();
+    const isLocal = ['localhost', '127.0.0.1', '[::1]', '0.0.0.0'].includes(host) || host.endsWith('.localhost');
+    if (!isLocal && location.protocol === 'http:') return location.origin;
+    const saved = localStorage.getItem('preferred-public-url');
+    if (saved) return saved;
+    return config && config.publicUrl ? config.publicUrl : '';
   }
   async function create(publicUrl) {
     if (creating || ending || token || Date.now() < retryAt) return;
@@ -307,7 +316,31 @@
     } catch (error) { show($('pc-upload-progress'), false); handleError(error, 'pc-send-message'); }
     finally { pcUploading = false; updatePcControls(); }
   });
-  $('setup-form').addEventListener('submit', event => { event.preventDefault(); try { create(validateUrl($('public-url').value.trim())); } catch (error) { notice('connection-error', error.message, true); } });
+  $('change-ip-btn').addEventListener('click', () => {
+    show($('pair-panel'), false);
+    show($('setup-form'), true);
+    show($('cancel-change-ip'), true);
+    const curr = pairUrl ? new URL(pairUrl).origin : resolvePublicUrl();
+    if (curr) $('public-url').value = curr;
+    $('public-url').focus(); $('public-url').select();
+    state('修改电脑局域网 IP 地址');
+  });
+  $('cancel-change-ip').addEventListener('click', () => {
+    show($('setup-form'), false);
+    show($('cancel-change-ip'), false);
+    show($('pair-panel'), true);
+    state(wasPaired ? '手机已连接 · 可以开始互传' : '等待手机扫码连接', wasPaired ? 'connected' : '');
+  });
+  $('setup-form').addEventListener('submit', event => {
+    event.preventDefault();
+    try {
+      const targetUrl = validateUrl($('public-url').value.trim());
+      localStorage.setItem('preferred-public-url', targetUrl);
+      show($('cancel-change-ip'), false);
+      token = ''; rememberSession(''); generation++;
+      create(targetUrl);
+    } catch (error) { notice('connection-error', error.message, true); }
+  });
   $('new-session').addEventListener('click', () => { if (creating || ending || token) return; expired = false; generation++; show($('new-session'), false); show($('setup-form'), true); state('填写地址后重新创建会话'); });
   $('end-session').addEventListener('click', endSession);
   $('retry-create').addEventListener('click', () => { try { create(validateUrl($('public-url').value.trim() || retryPublicUrl)); } catch (error) { notice('connection-error', error.message, true); } });
@@ -351,7 +384,8 @@
   async function init() {
     try {
       config = await (await api('/api/config')).json(); $('idle-note').textContent = `关闭空会话页面约 ${Math.ceil((config.receiverGraceSeconds || 120) / 60)} 分钟后释放；有内容请显式结束，或等待闲置 ${config.idleMinutes || 30} 分钟自动清理。刷新不会主动删除会话。`;
-      if (config.publicUrl) $('public-url').value = config.publicUrl;
+      const targetPublicUrl = resolvePublicUrl();
+      if (targetPublicUrl) $('public-url').value = targetPublicUrl;
       token = savedSession();
       if (token) {
         try {
@@ -364,7 +398,7 @@
           token = ''; rememberSession('');
         }
       }
-      if (config.publicUrl) { await create(validateUrl(config.publicUrl)); }
+      if (targetPublicUrl) { await create(validateUrl(targetPublicUrl)); }
       else { show($('setup-form'), true); state('输入电脑地址，开始接收'); }
     } catch (error) { state('需要设置连接地址'); show($('setup-form'), true); notice('connection-error', error.message, true); }
     finally { initializing = false; sessionControls(); }
