@@ -223,7 +223,7 @@
     const keep = new Set(items.map(item => item.id));
     for (const [id, card] of cards) if (!keep.has(id)) { card.remove(); cards.delete(id); const blob = blobs.get(id); if (blob && blob.url) URL.revokeObjectURL(blob.url); blobs.delete(id); }
     for (const item of items) {
-      if (!cards.has(item.id)) { const card = renderItem(item); cards.set(item.id, card); $('items').append(card); }
+      if (!cards.has(item.id)) { const card = renderItem(item); cards.set(item.id, card); $('items').prepend(card); }
     }
     $('item-count').textContent = items.length;
     $('usage').textContent = items.length ? `${items.length} 项内容 · 已使用 ${bytes(data.usedBytes)}${config && config.limits ? ` / ${bytes(config.limits.sessionBytes)}` : ''}` : '等待第一份灵感抵达';

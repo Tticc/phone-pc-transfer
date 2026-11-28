@@ -200,7 +200,7 @@
         if (!keep.has(id)) { card.remove(); cards.delete(id); const b = blobs.get(id); if (b && b.url) URL.revokeObjectURL(b.url); blobs.delete(id); }
       }
       for (const item of items) {
-        if (!cards.has(item.id)) { const card = renderItem(item); cards.set(item.id, card); $('sender-items').append(card); }
+        if (!cards.has(item.id)) { const card = renderItem(item); cards.set(item.id, card); $('sender-items').prepend(card); }
       }
       $('sender-item-count').textContent = items.length;
       $('sender-usage').textContent = items.length ? `${items.length} 项内容 · 已使用 ${bytes(data.usedBytes)}${limits ? ` / ${bytes(limits.sessionBytes)}` : ''}` : '电脑与手机发送的内容会同步在此';
